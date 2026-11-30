@@ -19,6 +19,7 @@ import { useI18n } from "../i18n/I18nContext";
 import { Button, cx } from "../components/ui";
 import { QuranIndex } from "../components/home/QuranIndex";
 import { KhatamRow } from "../components/home/Khatam";
+import { trackedAyah } from "../lib/khatam";
 import { preferredDivision, scopeField } from "../components/reader/readerShared";
 
 /** When a stretch was last read: "today, 14:05", "yesterday, 21:30",
@@ -77,12 +78,12 @@ export function HomeView({
   const todaySec = log[today] ?? 0;
   const streak = currentStreak(log, today, goal * 60);
   // Back where you were, in the division you last read by (juz, page…).
-  const lastReadTarget = (e: ReadStretch): ReaderTarget => {
+  const targetAt = (id: number): ReaderTarget => {
     const d = preferredDivision();
-    const v = data.verses[e.id - 1];
+    const v = data.verses[id - 1];
     return d === "surah" || !v
-      ? { scope: "surah", value: e.s, anchor: e.id }
-      : { scope: d, value: scopeField(v, d), anchor: e.id };
+      ? { scope: "surah", value: v?.s ?? 1, anchor: id }
+      : { scope: d, value: scopeField(v, d), anchor: id };
   };
   const ago = useWhen();
   // Per surah: its placed pins (by ayah) and how many of its ayahs are saved.
@@ -141,7 +142,7 @@ export function HomeView({
                   <button
                     key={e.s}
                     type="button"
-                    onClick={() => onOpen(lastReadTarget(e))}
+                    onClick={() => onOpen(targetAt(e.id))}
                     className={cx(
                       "flex min-h-[3.25rem] w-44 shrink-0 snap-start flex-col justify-center gap-0.5 rounded-lg border px-3 py-2 text-left transition-colors",
                       i === 0
@@ -226,11 +227,12 @@ export function HomeView({
         </button>
 
         <KhatamRow
-          currentPage={(lastReads[0] && data.verses[lastReads[0].id - 1]?.page) || 1}
-          onOpen={() =>
-            onOpen(
-              lastReads[0] ? lastReadTarget(lastReads[0]) : { scope: "surah", value: 1 },
-            )
+          pageAt={(pin) => {
+            const id = trackedAyah(pin, marks.pins, lastReads[0]?.id);
+            return (id && data.verses[id - 1]?.page) || 1;
+          }}
+          onOpen={(pin) =>
+            onOpen(targetAt(trackedAyah(pin, marks.pins, lastReads[0]?.id) ?? 1))
           }
         />
 

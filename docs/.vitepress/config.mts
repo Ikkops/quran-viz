@@ -26,7 +26,7 @@ export default defineConfig({
           { text: "Listening", link: "/guide/listening" },
           { text: "Memorisation", link: "/guide/memorisation" },
           { text: "Bookmarks", link: "/guide/bookmarks" },
-          { text: "Activity and khatam", link: "/guide/activity" },
+          { text: "Activity and tilawah target", link: "/guide/activity" },
           { text: "Dashboard and structure", link: "/guide/dashboard" },
           { text: "Settings, backup and sync", link: "/guide/settings" },
         ],

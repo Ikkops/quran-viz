@@ -2,15 +2,25 @@
 
 ## Settings
 
-- **Language:** English or Indonesian. The interface, transliteration and surah names follow it.
-- **Theme:** light, cream, sepia, dark, warm dark, black, or the system's choice. Also the **accent** colour.
-- **Interface scale:** makes everything larger or smaller (capped on narrow screens).
+Settings come in four groups.
+
+**Display**
+- **Language:** English or Indonesian. The interface, section themes, transliteration and surah names follow it.
+- **Theme:** light, cream, sepia, dark, warm dark, black, or the system's choice. Also the **interface scale** (capped on narrow screens) and the **accent** colour.
 - **Qur'an font and size.**
+
+**Reading and audio**
 - **Reading:** how many last-read places Home shows.
 - **Audio storage** and **Reminders**, in the Android app (see [Listening](/guide/listening) and [Activity](/guide/activity)).
+
+**Data and sync**
+- **Sync between devices** and **Backup** (below).
+
+**Help and more**
+- **Help:** this guide (it opens in the browser), **About** and **Welcome**.
 - **Charts:** the histogram bucket size and how many extremes the charts list.
 - **Share theme:** a code that carries your theme, accent and fonts to another device.
-- **Keyboard shortcuts**, **About** and **Welcome**.
+- **Keyboard shortcuts**, folded away until you open them.
 
 ## Keyboard shortcuts
 
@@ -40,7 +50,7 @@ Sync keeps your phone and computer in step. The data is stored in a private gist
 - Memorisation: every ayah's status, each page's review schedule, the review history and stumbled words.
 - Reading time, kept per device and added together.
 - Last-read places.
-- Settings that mean the same everywhere: language, translation, reading goal, khatam target, older pages a day, the recall target, the number of last-read places, tajweed colours, and the reader's info and word-meaning languages.
+- Settings that mean the same everywhere: language, translation, reading goal, tilawah target, older pages a day, the recall target, the number of last-read places, tajweed colours, and the reader's info and word-meaning languages.
 
 The theme, fonts, sizes, interface scale, reciter and reminders stay per device. A phone and a computer usually want different ones.
 

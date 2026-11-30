@@ -4,6 +4,7 @@ import type { ReaderTarget } from "../components/charts/common";
 import type { Marks } from "../lib/marks";
 import type { Messages } from "../i18n/en";
 import { useReadingGoal } from "../lib/readingStore";
+import { trackedAyah } from "../lib/khatam";
 import { persisted, usePersistentState } from "../lib/usePersistentState";
 import { useSwipePager } from "../lib/useSwipePager";
 import { useI18n } from "../i18n/I18nContext";
@@ -25,10 +26,13 @@ type ActivityProps = {
   lastRead?: number;
 };
 
-function Stats({ data, lastRead }: ActivityProps) {
+function Stats({ data, lastRead, marks }: ActivityProps) {
   const [goal, setGoal] = useReadingGoal();
-  const page = lastRead ? (data.verses[lastRead - 1]?.page ?? 1) : 1;
-  return <ActivityPanel goal={goal} onGoal={setGoal} currentPage={page} />;
+  const pageAt = (pin?: string) => {
+    const id = trackedAyah(pin, marks.pins, lastRead);
+    return (id && data.verses[id - 1]?.page) || 1;
+  };
+  return <ActivityPanel goal={goal} onGoal={setGoal} pins={marks.pins} pageAt={pageAt} />;
 }
 
 // To add a tab, add one entry here (and its label in both i18n files).

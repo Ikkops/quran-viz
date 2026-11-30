@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { khatamPlan, sanitizeKhatam } from "./khatam";
+import { khatamPlan, sanitizeKhatam, trackedAyah } from "./khatam";
 
 // 2026-11-01 .. 2026-11-30: 30 days, from page 4 → 600 pages to go, 20 a day.
 const target = { start: "2026-11-01", end: "2026-11-30", from: 4 };
@@ -84,5 +84,21 @@ describe("sanitizeKhatam", () => {
     expect(sanitizeKhatam({ ...target, end: "2026-10-01" })).toBeUndefined();
     expect(sanitizeKhatam({ ...target, from: 605 })).toBeUndefined();
     expect(sanitizeKhatam({ ...target, start: "soon" })).toBeUndefined();
+    expect(sanitizeKhatam({ ...target, pin: "p1" })).toEqual({ ...target, pin: "p1" });
+    expect(sanitizeKhatam({ ...target, pin: 3 })).toEqual(target);
+  });
+});
+
+describe("trackedAyah", () => {
+  const pins = [
+    { id: "p1", ayah: 300 },
+    { id: "p2", ayah: null },
+  ];
+  it("follows the pin while it is placed, else the newest last read", () => {
+    expect(trackedAyah("p1", pins, 50)).toBe(300);
+    expect(trackedAyah("p2", pins, 50)).toBe(50);
+    expect(trackedAyah("gone", pins, 50)).toBe(50);
+    expect(trackedAyah(undefined, pins, 50)).toBe(50);
+    expect(trackedAyah(undefined, pins, undefined)).toBeUndefined();
   });
 });

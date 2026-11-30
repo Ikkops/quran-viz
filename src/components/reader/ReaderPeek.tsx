@@ -40,7 +40,7 @@ function ReaderPeekPane({
       // `inert` is not in React 18's types; passed through as an attribute.
       {...({ inert: "" } as object)}
       className={cx(
-        "pointer-events-none absolute inset-y-0 w-full overflow-hidden px-3 pt-1 [scrollbar-gutter:stable]",
+        "pointer-events-none absolute inset-y-0 w-full overflow-hidden pl-3 pr-5 pt-1 touch:pr-7",
         dir === 1 ? "left-full" : "right-full",
       )}
     >

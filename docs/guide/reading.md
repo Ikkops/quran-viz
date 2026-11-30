@@ -36,6 +36,8 @@ The icon in the reader's top bar switches between two layouts.
 
 The strip under the top bar shows where you are in the whole Qur'an.
 
+The rail along the right edge is the scrollbar for what is open: one band per ayah, as long as the ayah, in its Makki or Madani colour, with a wider gap where a new surah starts. The ayahs on screen are at full strength with a mark beside them. Tap or drag on the rail to go to an ayah.
+
 ## What you can show
 
 All of this is in the reader's settings (the gear):

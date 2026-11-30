@@ -102,6 +102,7 @@ import {
   type AudioStorage,
 } from "./Recitation";
 import { QuranStrip } from "../peta/QuranStrip";
+import { AyahRail } from "./AyahRail";
 import { TajweedRules } from "./TajweedRules";
 import { nextHeadHidden } from "../../lib/hideOnScroll";
 import { HifdhSheet } from "./HifdhSheet";
@@ -947,6 +948,25 @@ export function ReaderView({
       if (mid) setViewIndex(mid.index);
     }, 120);
   }, [rowVirtualizer, mode]);
+  /** The first and last ayah of the scope on screen (whole pages in the
+   *  mushaf), for `AyahRail`; read on each scroll frame, so no state. */
+  const visibleAyahs = useStableFn((): [number, number] | null => {
+    const sc = scrollRef.current;
+    if (!sc) return null;
+    const y = sc.scrollTop;
+    const below = headHiddenRef.current ? 0 : headHRef.current;
+    const items = rowVirtualizer.getVirtualItems();
+    const first = items.find((vi) => vi.end > y + below + 8);
+    let last = first;
+    for (const vi of items) if (vi.start < y + sc.clientHeight - 8) last = vi;
+    const span = (i: number) =>
+      mode === "mushaf"
+        ? pageRangeAt(i)
+        : filtered[i] && { from: filtered[i].id, to: filtered[i].id };
+    const a = first && span(first.index);
+    const b = last && span(last.index);
+    return a && b ? [a.from, Math.max(a.from, b.to)] : null;
+  });
   // Measure the head (it grows with the search field).
   useLayoutEffect(() => {
     const el = headRef.current;
@@ -1893,10 +1913,11 @@ export function ReaderView({
           <div
             ref={scrollRef}
             onScroll={onListScroll}
-            // A stable gutter: the peeks lay out at the list's text width. The
-            // opaque background lets the browser scroll the list on the GPU
-            // even on low-DPI screens (otherwise every frame repainted it).
-            className="min-w-0 flex-1 touch-pan-y overflow-y-auto overflow-x-hidden bg-paper px-3 pb-4 pt-1 [scrollbar-gutter:stable]"
+            // No native scrollbar: `AyahRail` takes its place in the right
+            // padding (the peeks pad alike, so they lay out at the same width).
+            // The opaque background lets the browser scroll the list on the
+            // GPU even on low-DPI screens (otherwise every frame repainted it).
+            className="scrollbar-none min-w-0 flex-1 touch-pan-y overflow-y-auto overflow-x-hidden bg-paper pb-4 pl-3 pr-5 pt-1 touch:pr-7"
           >
             <div className="relative mx-auto max-w-4xl">
               <VirtualRows subscribe={onListChange} afterRender={pinToBottom}>
@@ -1986,6 +2007,17 @@ export function ReaderView({
                 )}
             </div>
           </div>
+          {count > 0 && (
+            <AyahRail
+              verses={scopeVerses}
+              surahMap={surahMap}
+              dark={dark}
+              top={headHidden ? 0 : headH}
+              visible={visibleAyahs}
+              subscribe={onListChange}
+              onPick={scrollToAyah}
+            />
+          )}
         </div>
       </div>
 
