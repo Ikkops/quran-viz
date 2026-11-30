@@ -530,15 +530,21 @@ an accent border on cards; the same look as `active:`), cleared after 800 ms.
 It is seen because `App.showReader` opens the reader in `startTransition`: the
 view under it stays up until the reader is ready to paint.
 
-**Khatam target** (`lib/khatam.ts`, pure, tested; `qv.khatam` =
-`{ start, end, from }`). `khatamPlan(target, currentPage, today)` measures
-progress by the mushaf page of the newest last read (not pages actually read):
+**Tilawah target** (was "khatam target"; code and key keep `khatam`:
+`lib/khatam.ts`, pure, tested; `qv.khatam` = `{ start, end, from, pin? }`).
+Progress is the mushaf page of `trackedAyah(pin, pins, lastRead)`: the
+target's pin while it is placed, else the newest last read (which moves with
+any surah opened, hence the pin; the default "Tilawah" pin suits it).
+`khatamPlan(target, currentPage, today)` measures from that page (not pages
+actually read):
 pages left, average per day, `today` (pages still to read to stand on the
 straight line from `from` to page 604 tonight; 0 once read), and a status
 (done, on track, behind by n, overdue). `components/home/Khatam.tsx`:
 `KhatamCard` in Activity → Statistics sets, changes (re-baselining from today)
-or removes it with a native date field; `KhatamRow` on Home, under the
-today/streak line, shows today's pages and the progress and opens the reader.
+or removes it with a native date field, and its "Progress follows" `Select`
+picks last read or a pin (switching keeps `start`/`from`); `KhatamRow` on Home,
+under the today/streak line, shows today's pages and the progress and opens
+the reader at the tracked ayah.
 
 **Activity** (`views/ActivityView.tsx`, view id `activity`, `qv.activity.tab`;
 second in the tab bar, after Home), tabs in this order: Memorisation (the
@@ -636,13 +642,17 @@ slots with "Hide the words that differ". Settings → Backup
 `qv.audio.location` to one JSON file; restoring replaces those keys after a
 confirm and reloads the page, so each value passes through its sanitizer.
 
-**Settings** (`views/SettingsView.tsx`, view id `settings`): language, theme,
-interface scale, accent, Qur'an font and size, last-read count, audio storage
+**Settings** (`views/SettingsView.tsx`, view id `settings`): one column of
+four `Group`s (an eyebrow `h2` over `Section` cards with `h3` titles):
+Display (language, theme, interface scale, accent; Qur'an font and size),
+Reading and audio (last-read count, audio storage
 (Android app only, `components/settings/AudioStorageSettings.tsx`; its "Saved
 audio" button opens `SavedAudio.tsx` in a `Sheet`: every reciter with audio on
 the device, its surah count and size, a delete for the whole reciter and, once
 the row is opened, one per surah; this is the only place audio is deleted),
-reminders (Android app only, below), chart settings, theme sharing, keyboard shortcuts, About, Welcome.
+reminders (Android app only, below)), Data and sync (Sync, Backup), Help and
+more (a link to the docs site, `DOCS_URL`, plus About and Welcome; chart
+settings, theme sharing, keyboard shortcuts folded in a `<details>`).
 
 **Reminders** (Android app only; `qv.reminders`, `components/settings/
 ReminderSettings.tsx`). Two daily local notifications, each a switch and a
@@ -904,7 +914,15 @@ replays it over 6 s with a caption naming each surah as it appears (the live
 readout is hidden meanwhile, so screen readers are not flooded). `MushafMap`
 draws through one `paint(progress | null)`; marks and rings only when settled. `QuranStrip` is the
 one-row version under the reader's head: scope at full strength and
-underlined, the top visible ayah marked, click to jump. The old Structure →
+underlined, the top visible ayah marked, click to jump. `AyahRail`
+(`components/reader/AyahRail.tsx`, maths in `data/ayahRail.ts`) is the
+reader's scrollbar in its place: the list has `scrollbar-none` and `pr-5`
+(`touch:pr-7`, the peeks alike), and the rail draws the scope top to bottom
+on a canvas, one band per ayah by letters in its place colour, the ayahs on
+screen (`visibleAyahs`: virtual items, whole pages in the mushaf) at full
+strength with an ink bar, redrawn on the virtualizer's `subscribe` (no React
+work while scrolling); press or drag calls `scrollToAyah`. `aria-hidden`,
+`data-no-swipe`, `touch-none`. The old Structure →
 Pages grid (`MushafPageMap`) is gone.
 
 ## Recitation audio (local files; downloaded per surah in the app)

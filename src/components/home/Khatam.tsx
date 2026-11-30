@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { BookOpenCheck } from "lucide-react";
+import { BookOpenCheck, Pin as PinIcon } from "lucide-react";
 import { addDays, dayDate, dayKey } from "../../data/readingLog";
 import { khatamPlan, useKhatam, type KhatamPlan } from "../../lib/khatam";
 import { useI18n } from "../../i18n/I18nContext";
 import type { Messages } from "../../i18n/en";
-import { Button, Card } from "../ui";
+import { Button, Card, Select } from "../ui";
+import type { Pin } from "../../lib/marks";
 
 function statusText(k: Messages["khatam"], plan: KhatamPlan, n: (x: number) => string) {
   const s = plan.status;
@@ -29,25 +30,26 @@ function Bar({ progress, label }: { progress: number; label?: string }) {
   );
 }
 
-/** Home: today's pages towards the khatam target, opening the reader. Nothing
- *  without a target. */
+/** Home: today's pages towards the tilawah target, opening the reader where
+ *  progress stands. Nothing without a target. */
 export function KhatamRow({
-  currentPage,
+  pageAt,
   onOpen,
 }: {
-  currentPage: number;
-  onOpen: () => void;
+  /** The mushaf page progress stands at, following `pin` (none: last read). */
+  pageAt: (pin?: string) => number;
+  onOpen: (pin?: string) => void;
 }) {
   const { t, n } = useI18n();
   const k = t.khatam;
   const [target] = useKhatam();
   if (!target) return null;
-  const plan = khatamPlan(target, currentPage, dayKey(new Date()));
+  const plan = khatamPlan(target, pageAt(target.pin), dayKey(new Date()));
   const done = plan.status.kind === "done";
   return (
     <button
       type="button"
-      onClick={onOpen}
+      onClick={() => onOpen(target.pin)}
       className="flex min-h-11 flex-col gap-2 rounded-xl border border-line bg-surface px-4 py-3 text-left shadow-soft transition-colors hover:bg-surface-sunken"
     >
       <span className="flex w-full items-center gap-3">
@@ -76,11 +78,53 @@ export function KhatamRow({
   );
 }
 
-/** Activity → Statistics: set, show, change or remove the khatam target. */
-export function KhatamCard({ currentPage }: { currentPage: number }) {
+/** Where progress is measured: the newest last read, or one pin's ayah. */
+function TrackSelect({
+  pins,
+  value,
+  onChange,
+}: {
+  pins: readonly Pin[];
+  value: string;
+  onChange: (pin: string) => void;
+}) {
+  const { t } = useI18n();
+  const k = t.khatam;
+  return (
+    <div className="flex flex-col gap-1">
+      <Select<string>
+        label={k.track}
+        size="sm"
+        value={pins.some((p) => p.id === value && p.ayah !== null) ? value : ""}
+        onChange={onChange}
+        options={[
+          { value: "", label: k.trackLastRead },
+          ...pins.map((p) => ({
+            value: p.id,
+            label: p.ayah === null ? `${p.name} (${t.marks.notPlaced})` : p.name,
+            disabled: p.ayah === null,
+            icon: <PinIcon size={14} aria-hidden style={{ color: p.color }} />,
+          })),
+        ]}
+      />
+      <p className="text-xs text-ink-subtle">{k.trackHelp}</p>
+    </div>
+  );
+}
+
+/** Activity → Statistics: set, show, change or remove the tilawah target. */
+export function KhatamCard({
+  pins,
+  pageAt,
+}: {
+  pins: readonly Pin[];
+  /** The mushaf page progress stands at, following `pin` (none: last read). */
+  pageAt: (pin?: string) => number;
+}) {
   const { t, n, lang } = useI18n();
   const k = t.khatam;
   const [target, setTarget] = useKhatam();
+  const [pin, setPin] = useState(target?.pin ?? "");
   const [editing, setEditing] = useState(false);
   const today = dayKey(new Date());
   const tomorrow = addDays(today, 1);
@@ -104,8 +148,13 @@ export function KhatamCard({ currentPage }: { currentPage: number }) {
           onSubmit={(e) => {
             e.preventDefault();
             if (!valid) return;
-            // A new date restarts the line from where the reader is now.
-            setTarget({ start: today, end: date, from: currentPage });
+            // A new date restarts the line from where progress stands now.
+            setTarget({
+              start: today,
+              end: date,
+              from: pageAt(pin || undefined),
+              ...(pin && { pin }),
+            });
             setEditing(false);
           }}
         >
@@ -128,11 +177,12 @@ export function KhatamCard({ currentPage }: { currentPage: number }) {
             </Button>
           )}
         </form>
+        {pins.length > 0 && <TrackSelect pins={pins} value={pin} onChange={setPin} />}
       </Card>
     );
   }
 
-  const plan = khatamPlan(target, currentPage, today);
+  const plan = khatamPlan(target, pageAt(target.pin), today);
   return (
     <Card className="flex flex-col gap-3 p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
@@ -149,10 +199,22 @@ export function KhatamCard({ currentPage }: { currentPage: number }) {
           {k.perDay(plan.perDay, n(plan.perDay))}
         </p>
       )}
+      {pins.length > 0 && (
+        <TrackSelect
+          pins={pins}
+          value={target.pin ?? ""}
+          // Same line, measured at another place: no new start.
+          onChange={(p) => {
+            const { pin: _old, ...rest } = target;
+            setTarget(p ? { ...rest, pin: p } : rest);
+          }}
+        />
+      )}
       <div className="flex gap-2">
         <Button
           size="sm"
           onClick={() => {
+            setPin(target.pin ?? "");
             setDate(target.end >= tomorrow ? target.end : "");
             setEditing(true);
           }}

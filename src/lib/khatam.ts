@@ -2,7 +2,8 @@ import { SCOPE_MAX } from "../components/charts/common";
 import { dayDate } from "../data/readingLog";
 import { usePersistentState } from "./usePersistentState";
 
-// Khatam target: finish the whole mushaf by a chosen day. Stored as `qv.khatam`.
+// Tilawah target (formerly "khatam target"): finish the whole mushaf by a
+// chosen day. Stored as `qv.khatam`.
 
 export const MUSHAF_PAGES = SCOPE_MAX.page;
 export const KHATAM_KEY = "qv.khatam";
@@ -14,6 +15,9 @@ export interface KhatamTarget {
   end: string;
   /** Mushaf page the reader was on when the target was set. */
   from: number;
+  /** A pin whose ayah marks progress; none (or a pin since deleted or
+   *  unplaced): the newest last read. */
+  pin?: string;
 }
 
 export type KhatamStatus =
@@ -47,11 +51,23 @@ const daysBetween = (from: string, to: string) =>
 
 export function sanitizeKhatam(raw: unknown): KhatamTarget | null | undefined {
   if (!raw || typeof raw !== "object") return undefined;
-  const { start, end, from } = raw as Record<string, unknown>;
+  const { start, end, from, pin } = raw as Record<string, unknown>;
   if (!isDay(start) || !isDay(end) || end < start) return undefined;
   if (typeof from !== "number" || !Number.isInteger(from)) return undefined;
   if (from < 1 || from > MUSHAF_PAGES) return undefined;
-  return { start, end, from };
+  return typeof pin === "string" && pin
+    ? { start, end, from, pin }
+    : { start, end, from };
+}
+
+/** The ayah progress is measured at: the target's pin while it is placed,
+ *  else the newest last read. */
+export function trackedAyah(
+  pin: string | undefined,
+  pins: readonly { id: string; ayah: number | null }[],
+  lastRead: number | undefined,
+): number | undefined {
+  return pins.find((p) => p.id === pin)?.ayah ?? lastRead;
 }
 
 export function khatamPlan(

@@ -1,4 +1,4 @@
-# Activity and khatam
+# Activity and tilawah target
 
 ## Reading time
 
@@ -15,18 +15,23 @@ Home shows today's time and the streak in one line, which opens Activity.
 
 With [sync](/guide/settings#sync-between-devices) on, time read on your other devices is added in. Each device's time is kept apart, so none is counted twice.
 
-## Khatam target
+## Tilawah target
 
-To finish the Qur'an by a date, set a khatam target in Activity → Statistics. Choose the start and end dates.
+To finish reading the Qur'an by a date, set a tilawah target in Activity → Statistics. Choose the day to finish by; the target starts today from where your progress stands.
 
-The app measures your progress by the mushaf page of your newest last-read place. Each day it shows four things:
+Progress is a mushaf page, taken from one of two places (**Progress follows**):
+
+- **Where I last read** (the default): the page of your newest last-read place. It moves whenever you open any surah, so reading al-Kahf on a Friday or reviewing a memorised page counts as progress too.
+- **A pin**, such as the starting "Tilawah" pin. Progress then stays where that pin is, and you move the pin to where your tilawah stopped (the pin button on an ayah). An unplaced or deleted pin falls back to where you last read.
+
+Switching between them keeps the same start and end. Each day it shows four things:
 
 - The pages left.
 - The average per day you need.
 - How many pages to read today to stay on track (0 once today's are read).
 - A status: on track, behind by a number of pages, overdue, or done.
 
-Changing the target starts the line again from today. On Home, a row under the reading line shows today's pages and opens the reader where you stopped.
+Changing the date starts the line again from today. On Home, a row under the reading line shows today's pages and opens the reader at the pin, or where you stopped.
 
 ## Reminders (Android)
 

@@ -261,9 +261,13 @@ export const id: Messages = {
   },
 
   khatam: {
-    title: "Target khatam",
+    title: "Target tilawah",
     explain:
       "Pilih tanggal untuk mengkhatamkan Al-Qur'an, lalu lihat berapa halaman yang perlu dibaca tiap hari.",
+    track: "Kemajuan mengikuti",
+    trackLastRead: "Terakhir dibaca",
+    trackHelp:
+      "Terakhir dibaca ikut berpindah setiap kali Anda membuka surah mana pun. Ikuti sebuah pin, lalu pindahkan pin itu ke tempat tilawah Anda berhenti.",
     date: "Selesai pada",
     set: "Pasang target",
     save: "Simpan",
@@ -393,7 +397,18 @@ export const id: Messages = {
     },
     title: "Pengaturan",
     language: "Bahasa",
-    appearance: "Tampilan",
+    appearance: "Bahasa dan tema",
+    groups: {
+      display: "Tampilan",
+      reading: "Membaca dan audio",
+      data: "Data dan sinkronisasi",
+      more: "Bantuan dan lainnya",
+    },
+    help: "Bantuan",
+    guide: "Panduan pengguna",
+    guideHelp:
+      "Cara memakai setiap bagian aplikasi dan cara kerjanya. Dibuka di peramban (bahasa Inggris).",
+    showShortcuts: "Tampilkan pintasan papan ketik",
     uiScale: (pct) => `Skala antarmuka — ${pct}%`,
     palette: "Palet warna",
     quranText: "Teks Al-Qur'an",
@@ -442,7 +457,6 @@ export const id: Messages = {
     saveTitle: (ref) => `Simpan ${ref}`,
     pinHere: "Pilih pin yang dipasang di ayat ini.",
     saveTo: "Pilih koleksi yang menyimpan ayat ini.",
-    here: "Di ayat ini",
     nowAt: (ref) => `Sekarang di ${ref}`,
     backup: "Cadangan",
     backupHelp:

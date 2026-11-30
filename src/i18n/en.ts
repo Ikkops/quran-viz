@@ -148,9 +148,13 @@ export const en = {
   },
 
   khatam: {
-    title: "Khatam target",
+    title: "Tilawah target",
     explain:
-      "Pick the day you want to finish the whole Qur'an by to see how many pages to read each day.",
+      "Pick the day you want to finish reading the whole Qur'an by to see how many pages to read each day.",
+    track: "Progress follows",
+    trackLastRead: "Where I last read",
+    trackHelp:
+      "Where I last read moves whenever you open any surah. Follow a pin instead and move it to where your tilawah stopped.",
     date: "Finish by",
     set: "Set target",
     save: "Save",
@@ -281,7 +285,18 @@ export const en = {
     },
     title: "Settings",
     language: "Language",
-    appearance: "Appearance",
+    appearance: "Language and theme",
+    groups: {
+      display: "Display",
+      reading: "Reading and audio",
+      data: "Data and sync",
+      more: "Help and more",
+    },
+    help: "Help",
+    guide: "User guide",
+    guideHelp:
+      "How to use every part of the app, and how it works inside. Opens in the browser (English).",
+    showShortcuts: "Show the keyboard shortcuts",
     uiScale: (pct: number) => `Interface scale — ${pct}%`,
     palette: "Colour palette",
     quranText: "Qur'an text",
@@ -330,7 +345,6 @@ export const en = {
     saveTitle: (ref: string) => `Save ${ref}`,
     pinHere: "Choose the pin to put on this ayah.",
     saveTo: "Choose the collections that hold this ayah.",
-    here: "On this ayah",
     nowAt: (ref: string) => `Now at ${ref}`,
     backup: "Backup",
     backupHelp:

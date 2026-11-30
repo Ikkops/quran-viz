@@ -13,7 +13,7 @@ The same app runs in a desktop browser and as an Android app, offline. Its inter
 - [Listening](/guide/listening): the player, ranges and repeats, Build up, reciters and audio downloads.
 - [Memorisation](/guide/memorisation): marking what you know, Hafalan mode, the daily review and the progress map.
 - [Bookmarks](/guide/bookmarks): pins and collections.
-- [Activity and khatam](/guide/activity): reading time, streaks, the daily goal and a khatam target.
+- [Activity and tilawah target](/guide/activity): reading time, streaks, the daily goal and a tilawah target.
 - [Dashboard and structure](/guide/dashboard): the charts and the mushaf map.
 - [Settings, backup and sync](/guide/settings), including how to keep two devices in step.
 

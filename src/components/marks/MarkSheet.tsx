@@ -75,7 +75,7 @@ export function MarkSheet({
                     </span>
                     <span className="block truncate text-xs tabular-nums text-ink-muted">
                       {here
-                        ? m.here
+                        ? refOf(ayah)
                         : p.ayah === null
                           ? m.notPlaced
                           : m.nowAt(refOf(p.ayah))}
