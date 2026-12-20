@@ -1,4 +1,11 @@
-import { startTransition, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  startTransition,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import type { TouchEvent } from "react";
 import { popupRoot, rootZoom } from "../components/ui/popup";
 import {
@@ -76,8 +83,8 @@ const NONE = Symbol("none");
  * cheap first screens); otherwise at the first drag, in a transition, and
  * dropped again once the drag settles (heavy panes: charts, whole tabs).
  *
- * Layout: spread `handlers` on a container with `touch-pan-y`, as wide as the
- * pane; it may reach past the pane (the tab views stretch it down to the tab
+ * Layout: spread `handlers` on a container with `touch-pan-y`. It may reach
+ * past the pane (the tab views stretch it down to the tab
  * bar, so their empty space pages too). Inside it, an element clips sideways
  * (`overflow-hidden`; for non-`ahead` callers it may be clipped only while
  * `sides` is non-empty) around `trackRef` on a `relative` track holding the
@@ -132,7 +139,7 @@ export function useSwipePager({
   // A commit waiting for `current` to change; starts are ignored meanwhile.
   const pending = useRef(false);
 
-  const settle = () => {
+  const settle = useCallback(() => {
     anim.current?.cancel();
     anim.current = null;
     const el = trackRef.current;
@@ -140,19 +147,32 @@ export function useSwipePager({
       el.style.transform = "";
       el.style.willChange = "";
     }
-  };
-  const reset = () => {
+  }, []);
+  const reset = useCallback(() => {
+    st.current = null;
     pending.current = false;
     settle();
-  };
+  }, [settle]);
+
+  // Drop the old transform before painting a new pane. A sheet opening,
+  // external navigation or unmount can also interrupt a drag or its exit.
   useLayoutEffect(() => {
-    if (pending.current) reset();
-    // Only a pane change lands a commit; `reset` is a fresh closure each render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [current]);
+    if (!enabled && !ahead) setArmedAt(NONE);
+    return reset;
+  }, [current, enabled, ahead, reset]);
+
+  const cancelDrag = () => {
+    const s = st.current;
+    st.current = null;
+    if (!s?.locked) return;
+    settle();
+    if (s.past) onThreshold?.(false);
+    if (!ahead) setArmedAt(NONE);
+  };
 
   const onTouchStart = (e: TouchEvent<HTMLElement>) => {
-    st.current = null;
+    // A second finger starts a pinch. Restore the pane before losing the drag.
+    cancelDrag();
     const el = e.target as Element;
     if (!enabled || pending.current || e.touches.length !== 1) return;
     if (el.closest(NO_SWIPE) || inHorizontalScroller(el, e.currentTarget)) return;
@@ -162,7 +182,8 @@ export function useSwipePager({
     st.current = {
       x: t.clientX,
       y: t.clientY,
-      width: e.currentTarget.offsetWidth,
+      // The gesture area can include padding or a dashboard side menu.
+      width: trackRef.current?.offsetWidth || e.currentTarget.offsetWidth,
       // Read once: it forces a style flush, too dear on every move.
       zoom: rootZoom(popupRoot()),
       locked: false,
@@ -175,6 +196,7 @@ export function useSwipePager({
   const onTouchMove = (e: TouchEvent) => {
     const s = st.current;
     if (!s) return;
+    if (e.touches.length !== 1) return cancelDrag();
     const t = e.touches[0];
     const raw = t.clientX - s.x;
     const track = trackRef.current;
@@ -195,7 +217,8 @@ export function useSwipePager({
     const dir = swipeDir(raw);
     const can = canGo(dir);
     // The app root is zoomed: a px inside it is `zoom` px of the finger's.
-    s.dx = raw / s.zoom;
+    // Only one neighbour is mounted in either direction.
+    s.dx = Math.max(-s.width, Math.min(s.width, raw / s.zoom));
     s.samples.push({ p: t.clientX, t: e.timeStamp });
     const past = can && pastThreshold(s.dx, s.width);
     if (past !== s.past) {
@@ -206,7 +229,8 @@ export function useSwipePager({
     if (track) track.style.transform = `translateX(${swipeOffset(s.dx, can)}px)`;
   };
 
-  const onTouchEnd = () => {
+  const onTouchEnd = (e: TouchEvent) => {
+    if (e.touches.length) return cancelDrag();
     const s = st.current;
     st.current = null;
     if (!s?.locked) return;
@@ -243,6 +267,8 @@ export function useSwipePager({
     anim.current = out.animation;
     const mine = out.animation;
     const commit = () => {
+      // animateTo also resolves when its animation was cancelled.
+      if (!pending.current || anim.current !== mine) return;
       onCommit(dir);
       // A caller that did not move gets its pane back.
       setTimeout(() => {
@@ -255,7 +281,7 @@ export function useSwipePager({
   };
 
   return {
-    handlers: { onTouchStart, onTouchMove, onTouchEnd, onTouchCancel: onTouchEnd },
+    handlers: { onTouchStart, onTouchMove, onTouchEnd, onTouchCancel: cancelDrag },
     sides,
     trackRef,
   };

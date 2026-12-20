@@ -51,10 +51,12 @@ function Pager({
   can,
   onCommit,
   ahead = false,
+  enabled = true,
 }: {
   can: boolean;
   onCommit: (d: SwipeDir) => void;
   ahead?: boolean;
+  enabled?: boolean;
 }) {
   renders++;
   const [i, setI] = useState(0);
@@ -66,6 +68,7 @@ function Pager({
       setI((n) => n + d);
     },
     ahead,
+    enabled,
   });
   return (
     <div data-testid="pager" className="overflow-hidden touch-pan-y" {...handlers}>
@@ -106,6 +109,70 @@ describe("useSwipePager", () => {
     expect(screen.getByText("pane 1")).toBeInTheDocument();
     expect(screen.queryByText("pane 2")).toBeNull();
   });
+  const dragPastThreshold = () => {
+    const el = screen.getByTestId("pager");
+    fireEvent.touchStart(el, { touches: [{ clientX: 240, clientY: 100 }] });
+    fireEvent.touchMove(el, { touches: [{ clientX: 70, clientY: 100 }] });
+    return el;
+  };
+
+  it.each(["pinch", "cancel", "disable"] as const)(
+    "returns to the current pane on %s and accepts the next swipe",
+    (interruption) => {
+      const onCommit = vi.fn();
+      const { rerender } = render(<Pager can onCommit={onCommit} />);
+      const el = dragPastThreshold();
+      const track = screen.getByTestId("track");
+      expect(track.style.transform).not.toBe("");
+      if (interruption === "pinch")
+        fireEvent.touchStart(el, {
+          touches: [
+            { clientX: 70, clientY: 100 },
+            { clientX: 200, clientY: 200 },
+          ],
+        });
+      else if (interruption === "cancel") fireEvent.touchCancel(el);
+      else rerender(<Pager can enabled={false} onCommit={onCommit} />);
+      fireEvent.touchEnd(el, { touches: [] });
+      expect(onCommit).not.toHaveBeenCalled();
+      expect(track.style.transform).toBe("");
+      expect(track.style.willChange).toBe("");
+      expect(screen.queryByText("pane 1")).toBeNull();
+
+      rerender(<Pager can onCommit={onCommit} />);
+      swipe(150);
+      expect(onCommit).toHaveBeenCalledExactlyOnceWith(1);
+    },
+  );
+
+  it("never drags beyond the neighbour when the swipe area is wider", () => {
+    const onCommit = vi.fn();
+    render(<Pager can onCommit={onCommit} />);
+    const track = screen.getByTestId("track");
+    Object.defineProperty(track, "offsetWidth", { value: 140 });
+    const el = dragPastThreshold();
+    expect(track.style.transform).toBe("translateX(-140px)");
+    fireEvent.touchEnd(el, { touches: [] });
+    expect(onCommit).toHaveBeenCalledWith(1);
+  });
+
+  it("ignores an outgoing animation that finishes after the pager closes", async () => {
+    const onCommit = vi.fn();
+    const { unmount } = render(<Pager can onCommit={onCommit} />);
+    let finish!: () => void;
+    const finished = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    const track = screen.getByTestId("track");
+    Object.defineProperty(track, "animate", {
+      value: () => ({ finished, cancel: finish }),
+    });
+    swipe(150);
+    unmount();
+    await act(async () => finish());
+    expect(onCommit).not.toHaveBeenCalled();
+  });
+
   it("springs back from a short swipe", () => {
     const onCommit = vi.fn();
     render(<Pager can onCommit={onCommit} />);
