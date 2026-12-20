@@ -1,6 +1,7 @@
 import type { Hifdh } from "../lib/hifdh";
 import { useHifdhPlan } from "../components/hifdh/plan";
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
+import { useStableFn } from "../lib/useStableFn";
 import {
   ListChecks,
   BookOpen,
@@ -22,16 +23,17 @@ import { KhatamRow } from "../components/home/Khatam";
 import { trackedAyah } from "../lib/khatam";
 import { preferredDivision, scopeField } from "../components/reader/readerShared";
 
+// Home stays mounted behind the reader. Reading time and Last read change
+// there without changing any of the index's 114 rows.
+const HomeIndex = memo(QuranIndex);
+
 /** When a stretch was last read: "today, 14:05", "yesterday, 21:30",
  *  "3 days ago, 06:12", and past a week the date ("2 Nov, 06:12"). */
-function useWhen() {
-  const { lang } = useI18n();
-  const locale = lang === "id" ? "id" : "en";
+function lastReadFormatter(locale: string) {
   const rel = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
   const time = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" });
   const date = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" });
-  const today = dayDate(dayKey(new Date())).getTime();
-  return (at: number) => {
+  return (at: number, today: number) => {
     if (!at) return "";
     const d = new Date(at);
     const days = Math.min(
@@ -70,7 +72,7 @@ export function HomeView({
   /** Pins and collections, shown on the last-read cards of their surah. */
   marks: Marks;
 }) {
-  const { t, n } = useI18n();
+  const { t, n, lang } = useI18n();
   const h = t.home;
   const log = useReadingLog();
   const [goal] = useReadingGoal();
@@ -85,7 +87,14 @@ export function HomeView({
       ? { scope: "surah", value: v?.s ?? 1, anchor: id }
       : { scope: d, value: scopeField(v, d), anchor: id };
   };
-  const ago = useWhen();
+  const hasHistory = lastReads.length > 0;
+  const todayMs = dayDate(today).getTime();
+  const ago = useMemo(
+    () => (hasHistory ? lastReadFormatter(lang) : () => ""),
+    [hasHistory, lang],
+  );
+  const openIndexEntry = useStableFn(onOpen);
+  const searchIndex = useStableFn(onSearch);
   // Per surah: its placed pins (by ayah) and how many of its ayahs are saved.
   const marksBySurah = useMemo(() => {
     const out = new Map<number, { pins: (Pin & { a: number })[]; saved: number }>();
@@ -117,7 +126,7 @@ export function HomeView({
           <h2 className="flex items-center gap-1.5 text-eyebrow text-ink-subtle">
             <History size={14} aria-hidden /> {h.lastRead}
           </h2>
-          {lastReads.length === 0 ? (
+          {!hasHistory ? (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <Button
                 variant="primary"
@@ -156,7 +165,9 @@ export function HomeView({
                         {v.s}:{v.a}
                       </span>
                     </span>
-                    <span className="truncate text-xs text-ink-subtle">{ago(e.at)}</span>
+                    <span className="truncate text-xs text-ink-subtle">
+                      {ago(e.at, todayMs)}
+                    </span>
                     {m && (
                       <span className="flex min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap text-xs tabular-nums text-ink-muted">
                         <span className="sr-only">
@@ -257,7 +268,7 @@ export function HomeView({
         )}
       </div>
 
-      <QuranIndex data={data} onOpen={onOpen} onSearch={onSearch} />
+      <HomeIndex data={data} onOpen={openIndexEntry} onSearch={searchIndex} />
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { memo } from "react";
 import type { RevelationType, Surah } from "../../types/quran";
 import { useI18n } from "../../i18n/I18nContext";
 
@@ -44,13 +45,13 @@ export function SurahNameArt({ s, className }: { s: Surah; className?: string })
 
 /** One surah in the index: number, name in the accent colour, its meaning and
  *  place, and the calligraphic name; an inset hairline closes the row. */
-export function SurahRow({
+export const SurahRow = memo(function SurahRow({
   s,
   onOpen,
   pressed,
 }: {
   s: Surah;
-  onOpen: () => void;
+  onOpen: (id: number) => void;
   /** Just tapped: tinted in the accent until the reader takes over. */
   pressed?: boolean;
 }) {
@@ -58,12 +59,12 @@ export function SurahRow({
   return (
     <button
       type="button"
-      onClick={onOpen}
+      onClick={() => onOpen(s.id)}
       data-pressed={pressed || undefined}
       // The hairline is inset (after:) so the rounded hover tint never bends it.
-      // Rows off screen skip style, layout and paint until scrolled to (114 of
-      // them on Home, ten or so in view).
-      className="relative flex min-h-[3.75rem] items-center [contain-intrinsic-size:auto_3.75rem] [content-visibility:auto] gap-3 rounded-md px-2 py-2 text-left transition-colors after:absolute after:inset-x-2 after:bottom-0 after:h-px after:bg-line hover:bg-surface-sunken active:bg-illumination/10 active:transition-none data-[pressed]:bg-illumination/10 data-[pressed]:transition-none dark:hover:bg-surface dark:active:bg-illumination/15 dark:data-[pressed]:bg-illumination/15"
+      // A phone fling can outrun deferred painting. Keep the rows laid out
+      // on touch screens. Elsewhere reserve 3rem plus the row's 1rem padding.
+      className="relative flex min-h-[3.75rem] items-center [contain-intrinsic-size:auto_3rem] [content-visibility:auto] touch:[content-visibility:visible] gap-3 rounded-md px-2 py-2 text-left transition-colors after:absolute after:inset-x-2 after:bottom-0 after:h-px after:bg-line hover:bg-surface-sunken active:bg-illumination/10 active:transition-none data-[pressed]:bg-illumination/10 data-[pressed]:transition-none dark:hover:bg-surface dark:active:bg-illumination/15 dark:data-[pressed]:bg-illumination/15"
     >
       <span className="w-8 shrink-0 text-center text-base tabular-nums text-ink-muted">
         {s.id}
@@ -83,4 +84,4 @@ export function SurahRow({
       <SurahNameArt s={s} className="shrink-0 text-[2rem] text-ink" />
     </button>
   );
-}
+});
