@@ -1,6 +1,14 @@
 import { emptyHifdh } from "../../lib/hifdh";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MARK_COLORS, initialMarks, movePin } from "../../lib/marks";
 import type { EditionsIndex, Surah, Verse } from "../../types/quran";
@@ -16,6 +24,7 @@ vi.mock("../../lib/useListVirtualizer", () => ({
         Array.from({ length: count }, (_, i) => ({
           index: i,
           start: i * 140,
+          end: (i + 1) * 140,
           size: 140,
           key: i,
         })),
@@ -228,6 +237,37 @@ describe("ReaderView", () => {
       width = vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(300);
     });
     afterEach(() => width.mockRestore());
+
+    it("restores the toolbar and saves the new surah even if it never scrolls", async () => {
+      vi.useFakeTimers();
+      try {
+        const onRead = vi.fn();
+        const props = {
+          onRead,
+          verses: [...verses, { ...verses[0], id: 3, s: 2, a: 1 }],
+          surahs: [...surahs, { ...surahs[0], id: 2, number: 2, name: "Al-Baqara" }],
+        };
+        const { rerender } = renderReader(props);
+        await act(() => vi.advanceTimersByTimeAsync(300)); // Allow idle peeks to mount.
+        await act(() => vi.advanceTimersByTimeAsync(800)); // Let the anchor jump settle.
+        const text = screen.getByRole("article", { name: "1:2" });
+        const list = text.closest(".overflow-y-auto")!;
+        fireEvent.scroll(list, { target: { scrollTop: 150 } });
+        await act(() => vi.advanceTimersByTimeAsync(150));
+        const settings = () => screen.queryByRole("button", { name: /Reader settings/i });
+        expect(settings()).toBeNull();
+
+        fireEvent.touchStart(text, at(0));
+        fireEvent.touchMove(text, at(150));
+        fireEvent.touchEnd(text, { touches: [] });
+        rerender(reader({ ...props, target: { scope: "surah", value: 2 } }));
+        expect(settings()).toBeInTheDocument();
+        await act(() => vi.advanceTimersByTimeAsync(3000));
+        expect(onRead.mock.calls).toEqual([[3]]);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
 
     // As in an Arabic mushaf: a swipe right reads on, a swipe left goes back.
     it("goes to the next surah on a long swipe right, and not on a short one", () => {
@@ -454,7 +494,10 @@ describe("ReaderView", () => {
 });
 
 describe("ReaderView recitation outlives the reader", () => {
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
 
   it("keeps playing when the reader closes and shows the same ayah on reopening", async () => {
     // A local reciter, so the reader offers playback. Fresh modules: the
@@ -483,10 +526,11 @@ describe("ReaderView recitation outlives the reader", () => {
       );
     }
     // The reader mounted or not under one provider, as App does.
+    const onRead = vi.fn();
     const Harness = ({ open }: { open: boolean }) => (
       <RecitationProvider surahs={surahs} verses={verses} readerOpen={open}>
         <Probe />
-        {open && <Reader {...(reader().props as ReaderProps)} />}
+        {open && <Reader {...(reader().props as ReaderProps)} onRead={onRead} />}
       </RecitationProvider>
     );
 
@@ -502,12 +546,29 @@ describe("ReaderView recitation outlives the reader", () => {
     expect(screen.getByTestId("probe")).toHaveTextContent("2 true");
     expect(pause).not.toHaveBeenCalled();
 
-    rerender(<Harness open />);
-    expect(screen.getByTestId("probe")).toHaveTextContent("2 true");
-    // The recited row carries the rubric bar again.
-    expect(
-      (await screen.findByRole("article", { name: /1:2/ })).getAttribute("style"),
-    ).toContain("rubric");
-    expect(pause).not.toHaveBeenCalled();
+    vi.useFakeTimers();
+    try {
+      onRead.mockClear();
+      rerender(<Harness open />);
+      expect(screen.getByTestId("probe")).toHaveTextContent("2 true");
+      // The recited row carries the rubric bar again.
+      expect(
+        screen.getByRole("article", { name: /1:2/ }).getAttribute("style"),
+      ).toContain("rubric");
+      expect(pause).not.toHaveBeenCalled();
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      expect(onRead).toHaveBeenCalledWith(2);
+
+      // Pausing keeps the cursor on 1:2, but last read follows the visible 1:1.
+      fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+      expect(screen.getByTestId("probe")).toHaveTextContent("2 false");
+      onRead.mockClear();
+      await act(() => vi.advanceTimersByTimeAsync(2999));
+      expect(onRead).not.toHaveBeenCalled();
+      await act(() => vi.advanceTimersByTimeAsync(1));
+      expect(onRead).toHaveBeenCalledWith(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
