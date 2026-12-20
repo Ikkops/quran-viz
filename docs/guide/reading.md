@@ -10,7 +10,9 @@ Home lists the surahs, the juz or the manzils. Filter them by name or number. **
 
 A tap opens the reader there.
 
-Above the list, **Last read** shows where your recent stretches of reading stopped, newest first. Each surah appears once. Settings → Reading sets how many places to show.
+Above the list, **Last read** shows where your recent stretches of reading stopped, newest first. Each surah appears once. Swipe across the cards to see earlier places. Settings → Reading sets how many places to show.
+
+While you listen, **Last read** follows the recitation. When you pause, the player keeps its place and **Last read** follows the ayah that stays at the top of the reader for three seconds.
 
 You can also open the reader from almost anywhere: a chart, a search result, a bookmark, a memorisation plan, or a link someone sent you.
 
@@ -28,7 +30,7 @@ The icon in the reader's top bar switches between two layouts.
 
 ## Moving around
 
-- **Swipe** sideways to turn pages the way a mushaf turns: swipe right for the next surah, juz or page, and left for the previous one. The next pane is already in view while your finger moves.
+- **Swipe** right for the next surah, juz or page, and left for the previous one. The new section opens at the top. If a second finger touches the screen during the swipe, you stay where you were.
 - **Go to:** tap the title in the top bar to pick a surah, an ayah or a page.
 - **Read by:** in the reader's settings, choose what one window holds: a surah, a juz, a hizb, a rukuʿ or a page. The reader reopens the ayah you were on in that division.
 - **Search:** the magnifier finds words in the Arabic (it tolerates spelling differences) and in every translation on screen. Type `2:255` or a number to jump to an ayah. Step through the matches with the arrows, or Enter and Shift+Enter.

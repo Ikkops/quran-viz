@@ -2,7 +2,7 @@
 
 ## Reading time
 
-The app counts reading time while the reader is open. Either the page is on screen and you have touched, typed or scrolled in the last two minutes, or recitation is playing (listening counts as reading, even with the screen off).
+Qurani counts reading time while the reader is on screen and you have touched, typed or scrolled in the last two minutes. Switching apps saves the time you just spent reading. Recitation also counts while it plays, even with the reader closed or the screen off.
 
 **Activity → Statistics** shows:
 
