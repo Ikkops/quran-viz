@@ -29,6 +29,7 @@ let log: ReadingLog | null = null;
 let others: Record<string, ReadingLog> | null = null;
 let total: ReadingLog | null = null;
 const listeners = new Set<() => void>();
+const activeTimers = new Set<() => void>();
 let listening = false;
 
 /** This device's own log. */
@@ -82,6 +83,9 @@ if (typeof window !== "undefined") {
 /** Recitation is playing: listening counts as reading, even with the screen
  *  untouched or off. */
 export function setListening(on: boolean): void {
+  if (listening === on) return;
+  // Settle time up to play/pause using the previous playback state.
+  activeTimers.forEach((tick) => tick());
   listening = on;
 }
 
@@ -113,6 +117,7 @@ export function useReadingTimer(active: boolean): void {
     if (!active) return;
     let last = Date.now();
     let lastInput = last;
+    let visible = document.visibilityState === "visible";
     const onInput = () => {
       lastInput = Date.now();
     };
@@ -120,23 +125,24 @@ export function useReadingTimer(active: boolean): void {
       const now = Date.now();
       const step = Math.min(now - last, MAX_STEP_MS);
       last = now;
-      const visible = document.visibilityState === "visible";
       if (listening || (visible && now - lastInput < IDLE_MS))
         addReadingTime(step / 1000, new Date(now));
     };
     const onVisibility = () => {
-      // Returning counts as activity; leaving closes the open stretch.
-      if (document.visibilityState === "visible") {
-        last = Date.now();
-        lastInput = last;
-      } else tick();
+      // The document already reports the new state. Finish the previous
+      // stretch first, including any listening while the screen was off.
+      tick();
+      visible = document.visibilityState === "visible";
+      if (visible) lastInput = last;
     };
     const opts = { passive: true, capture: true } as const;
     const inputs = ["pointerdown", "keydown", "wheel", "scroll", "touchmove"] as const;
     for (const e of inputs) window.addEventListener(e, onInput, opts);
     document.addEventListener("visibilitychange", onVisibility);
+    activeTimers.add(tick);
     const timer = setInterval(tick, TICK_MS);
     return () => {
+      activeTimers.delete(tick);
       tick();
       clearInterval(timer);
       for (const e of inputs) window.removeEventListener(e, onInput, opts);

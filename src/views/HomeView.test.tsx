@@ -85,6 +85,13 @@ describe("HomeView", () => {
     expect(other).not.toHaveAttribute("data-pressed");
   });
 
+  it("still shows the index if a restored filter is not text", () => {
+    localStorage.setItem("qv.browse.query", "null");
+    home();
+    expect(screen.getByRole("searchbox")).toHaveValue("");
+    expect(screen.getByRole("button", { name: /Al-Baqara/ })).toBeInTheDocument();
+  });
+
   it("filters by name (ignoring hyphens and case) or by number", async () => {
     home();
     const filter = screen.getByRole("searchbox");

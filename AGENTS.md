@@ -246,11 +246,13 @@ with `source='sahih-ar'` (never `wahidi-en`, a copyrighted translation).
   screen: `warmReader` at 1.5 s (reader code, translation, footnotes, tajweed
   when on), `warmViews` from 2.5 s (the other views' chunks, one per idle
   callback, so a tab such as the dashboard opens without loading Recharts).
-  Home's surah rows and cards are `content-visibility: auto` with an
-  intrinsic size: the 100-odd rows off screen skip style, layout and paint;
-  the session's first Home draws 24 of them before the first paint and the
-  rest in a transition (`useAllRows`; later visits draw all at once, so
-  scroll restoring finds the full height); juz/manzil cards are computed only
+  Home's surah rows and cards use `content-visibility: auto` except on
+  touch screens, where a fast scroll can expose a screen of empty rows
+  (check with `scripts/check_home_scroll.py`). The index skips redraws when
+  only Last read or reading time changes. The session's first Home draws
+  24 rows before the first paint and the rest in a transition (`useAllRows`).
+  Later visits draw all at once so scroll restoration finds the full height.
+  Juz/manzil cards are computed only
   for the division shown. `HomeView` is imported eagerly (the app opens on
   it: no lazy suspend and skeleton commit first); the other views stay lazy.
   On a reader link the view under the reader is not drawn until the reader is
@@ -400,7 +402,9 @@ an id.
   `ahead` the neighbours mount when idle (`requestIdleCallback`, in a
   transition), otherwise both sides mount once at the first lock and are
   dropped after a spring-back. Swipe left = +1. Commits past 30% of the
-  width or on a flick, else springs back; rubber band where `canGo` is false.
+  track width or on a flick, else springs back. A drag is limited to one
+  pane and rubber-bands where `canGo` is false. A second touch or
+  `touchcancel` restores the current pane or sheet.
   After a commit the track stays at ∓100% until `current` changes, then a
   layout effect clears it before paint. Never starts from inputs, sliders,
   `[data-no-swipe]`, `[data-select-popup]` or a sideways scroller. Pure
@@ -820,7 +824,9 @@ page, drawn by the same `renderRow` over `windowRows` from `readerShared.ts`
 as the list, without highlights). The neighbours' per-surah data (grouped
 tafsir, word meanings when shown) is prefetched as the panes mount, so the
 peek and the arrival draw the final rows at once; the panes are memoised and
-skip redraws while the list scrolls (`frozen`). A swiped-to window opens at its top with no arrival animation
+skip redraws while the list scrolls (`frozen`). Each window has its own
+virtualizer keyed by `scopeKey` so it starts without the old scroll offset.
+A swiped-to window opens at its top with the toolbar visible and no arrival animation
 (`swipedTo`); `go` from ←/→ and the end-of-list buttons records the direction
 in `arriveFrom` and the new window slides in from 48 px on that side (240 ms).
 Other jumps (Go to, the strip) do not animate.

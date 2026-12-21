@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, render } from "@testing-library/react";
+import { act, cleanup, render } from "@testing-library/react";
 import { useEffect } from "react";
 import type { Surah, Verse } from "../types/quran";
 import { RecitationProvider, useRecitationContext } from "./RecitationContext";
@@ -53,8 +53,13 @@ function Reader() {
   useEffect(() => setScopeRange({ from: 1, to: 4 }), [setScopeRange]);
   return null;
 }
-const tree = () => (
-  <RecitationProvider surahs={surahs} verses={verses} readerOpen>
+const tree = (readerOpen = true, onRead?: (id: number) => void) => (
+  <RecitationProvider
+    surahs={surahs}
+    verses={verses}
+    readerOpen={readerOpen}
+    onRead={onRead}
+  >
     <Reader />
   </RecitationProvider>
 );
@@ -68,7 +73,22 @@ describe("RecitationProvider in the Android app", () => {
     vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
     vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
   });
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  it("records background playback only when the audio is playing", () => {
+    store.have = { 1: 100, 2: 100 };
+    const onRead = vi.fn();
+    const { rerender } = render(tree(true, onRead));
+    act(() => rec.play(3));
+    act(() => rec.toggle());
+    rerender(tree(false, onRead));
+    expect(onRead).not.toHaveBeenCalled();
+    act(() => rec.toggle());
+    expect(onRead.mock.calls).toEqual([[3]]);
+  });
 
   it("Play downloads the range's missing surahs, played one first, and plays once all are in", () => {
     const { rerender } = render(tree());

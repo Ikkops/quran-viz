@@ -213,7 +213,7 @@ export function RecitationProvider({
   useLayoutEffect(() => {
     onReadRef.current = onRead;
   });
-  const playingId = rec.cursor?.id;
+  const playingId = rec.playing ? rec.cursor?.id : undefined;
   useEffect(() => {
     if (!readerOpen && playingId) onReadRef.current?.(playingId);
   }, [readerOpen, playingId]);

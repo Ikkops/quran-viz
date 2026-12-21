@@ -665,8 +665,12 @@ export function Sheet({
       const b = backdropRef.current;
       if (b) b.style.opacity = dy ? String(dim(dy)) : "";
     };
-    const onStart = (e: TouchEvent) => {
+    const cancelDrag = () => {
+      if (st?.dragging) place(0);
       st = null;
+    };
+    const onStart = (e: TouchEvent) => {
+      cancelDrag();
       const el = e.target as Element | null;
       if (closing.current || e.touches.length !== 1 || !el) return;
       if (el.closest("input, textarea, [role='slider'], [data-select-popup]")) return;
@@ -692,6 +696,7 @@ export function Sheet({
     };
     const onMove = (e: TouchEvent) => {
       if (!st) return;
+      if (e.touches.length !== 1) return cancelDrag();
       const t = e.touches[0];
       const dx = t.clientX - st.x;
       const dy = t.clientY - st.y;
@@ -723,7 +728,8 @@ export function Sheet({
       st.past = past;
       place(st.dy);
     };
-    const onEnd = () => {
+    const onEnd = (e: TouchEvent) => {
+      if (e.touches.length) return cancelDrag();
       const s = st;
       st = null;
       if (!s?.dragging) return;
@@ -745,12 +751,12 @@ export function Sheet({
     panel.addEventListener("touchstart", onStart, { passive: true });
     panel.addEventListener("touchmove", onMove, { passive: false });
     panel.addEventListener("touchend", onEnd);
-    panel.addEventListener("touchcancel", onEnd);
+    panel.addEventListener("touchcancel", cancelDrag);
     return () => {
       panel.removeEventListener("touchstart", onStart);
       panel.removeEventListener("touchmove", onMove);
       panel.removeEventListener("touchend", onEnd);
-      panel.removeEventListener("touchcancel", onEnd);
+      panel.removeEventListener("touchcancel", cancelDrag);
     };
   }, [open, side]);
 

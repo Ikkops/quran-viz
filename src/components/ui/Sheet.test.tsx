@@ -45,6 +45,23 @@ describe("Sheet", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it.each(["touchCancel", "touchStart"] as const)(
+    "restores the sheet when a drag is interrupted by %s",
+    (event) => {
+      const onClose = vi.fn();
+      const panel = open(onClose);
+      const title = panel.querySelector("h2")!;
+      touch("touchStart", title, 100, 0);
+      touch("touchMove", title, 400, 400);
+      expect(panel.style.transform).not.toBe("");
+      fireEvent[event](title, { touches: event === "touchCancel" ? [] : [{}, {}] });
+      touch("touchEnd", title, 400, 800);
+      expect(onClose).not.toHaveBeenCalled();
+      expect(panel.style.transform).toBe("");
+      expect((panel.previousElementSibling as HTMLElement).style.opacity).toBe("");
+    },
+  );
+
   it("stays open after a short, slow drag", () => {
     const onClose = vi.fn();
     const title = open(onClose).querySelector("h2")!;

@@ -291,6 +291,7 @@ export function ReaderView({
   const [ayahPick, setAyahPick] = useState<AyahPick | null>(null);
 
   const surahMap = useMemo(() => surahMapOf(surahs), [surahs]);
+  const scopeKey = `${target.scope}:${target.value}`;
   const scopeVerses = useMemo(
     () => verses.filter((v) => scopeField(v, target.scope) === target.value),
     [verses, target.scope, target.value],
@@ -727,6 +728,7 @@ export function ReaderView({
     scrolling: listScrolling,
     subscribe: onListChange,
   } = useListVirtualizer({
+    scopeKey,
     count,
     getScrollElement: () => scrollRef.current,
     // A printed page is some 15 lines of 2.05em (2.9em with meanings) at a
@@ -1009,7 +1011,6 @@ export function ReaderView({
   // (`ReaderPeek`) beside the text while the finger is down. Not over an
   // open popover, menu or sheet, nor while searching (the hits are this
   // window's; the end-of-list buttons hide then too).
-  const scopeKey = `${target.scope}:${target.value}`;
   const {
     handlers: pagerHandlers,
     sides: pagerSides,
@@ -1097,6 +1098,14 @@ export function ReaderView({
   // window is already in place: it only opens at its top, in the same frame
   // as the pager drops its transform (both layout effects of this commit).
   useLayoutEffect(() => {
+    // The next window may fit without scrolling. Don't wait for a scroll
+    // event to restore its toolbar or forget the previous window's position.
+    clearTimeout(settleTimer.current);
+    setTopId(undefined);
+    atBottomRef.current = false;
+    lastScrollY.current = 0;
+    headHiddenRef.current = false;
+    setHeadHidden(false);
     const dir = arriveFrom.current;
     arriveFrom.current = 0;
     const swiped = swipedTo.current === scopeKey;
@@ -1245,14 +1254,17 @@ export function ReaderView({
 
   // Last read (Home): the ayah at the top once it has stayed there a few
   // seconds, so scrolling past doesn't count; while reciting, the ayah heard.
-  const readId = playingId ?? topId ?? (count > 0 ? scopeVerses[0]?.id : undefined);
+  // Paused audio keeps its cursor. A printed page can start with dimmed
+  // ayahs from outside this scope, which should not become the resume point.
+  const listeningId = rec.playing ? playingId : undefined;
+  const readId = listeningId ?? (inScope(topId) ? topId : scopeVerses[0]?.id);
   useEffect(() => {
     if (!onRead || readId === undefined) return;
-    const timer = setTimeout(() => onRead(readId), playingId ? 0 : 3000);
+    const timer = setTimeout(() => onRead(readId), listeningId ? 0 : 3000);
     return () => clearTimeout(timer);
     // onRead is a fresh closure each render; the ayah is what matters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [readId, playingId]);
+  }, [readId, listeningId]);
 
   // The rows' inputs keep their identity between renders (memoised values,
   // stable handlers), so a scroll's re-render skips the rows already drawn.

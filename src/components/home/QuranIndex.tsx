@@ -1,4 +1,4 @@
-import { startTransition, useEffect, useMemo, useState } from "react";
+import { startTransition, useCallback, useEffect, useMemo, useState } from "react";
 import { LayoutGrid, List, RotateCcw, Search, SlidersHorizontal } from "lucide-react";
 import type { ChronologyData, QuranData, RevelationType, Surah } from "../../types/quran";
 import { exceptionsBySurah, surahMapOf } from "../../data/selectors";
@@ -71,7 +71,9 @@ export function QuranIndex({
     "surah",
     persisted.oneOf(["surah", "juz", "manzil"] as const),
   );
-  const [query, setQuery] = usePersistentState("qv.browse.query", "");
+  const [query, setQuery] = usePersistentState("qv.browse.query", "", (raw) =>
+    typeof raw === "string" ? raw : undefined,
+  );
   const [sort, setSort] = usePersistentState<SurahSort>(
     "qv.browse.sort",
     "mushaf",
@@ -98,10 +100,13 @@ export function QuranIndex({
     const id = window.setTimeout(() => setPressed(null), 800);
     return () => window.clearTimeout(id);
   }, [pressed]);
-  const openSurah = (id: number) => {
-    setPressed(id);
-    onOpen({ scope: "surah", value: id });
-  };
+  const openSurah = useCallback(
+    (id: number) => {
+      setPressed(id);
+      onOpen({ scope: "surah", value: id });
+    },
+    [onOpen],
+  );
   const changed = sort !== "mushaf" || type !== "all" || layout !== "list";
   const surahMap = useMemo(() => surahMapOf(data.surahs), [data.surahs]);
   const exceptions = useMemo(() => exceptionsBySurah(data.verses), [data.verses]);
@@ -276,7 +281,7 @@ export function QuranIndex({
       {kind === "surah" && (
         <>
           {surahs.length === 0 ? (
-            <p className="px-2 py-6 text-sm text-ink-muted">
+            <p className="px-2 py-6 text-sm text-ink-muted [overflow-wrap:anywhere]">
               {t.browse.noMatch(query)}{" "}
               <button
                 type="button"
@@ -324,7 +329,7 @@ export function QuranIndex({
                   key={x.id}
                   s={x}
                   pressed={pressed === x.id}
-                  onOpen={() => openSurah(x.id)}
+                  onOpen={openSurah}
                 />
               ))}
             </div>

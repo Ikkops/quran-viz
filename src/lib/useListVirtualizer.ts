@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useState } from "react";
 import { flushSync } from "react-dom";
 import {
   Virtualizer,
@@ -20,7 +20,10 @@ type Options = Omit<
  * (`scrolling`). The reader is a big component; re-rendering all of it each
  * time a row crossed the screen's edge made those scroll frames long.
  */
-export function useListVirtualizer(options: Options) {
+export function useListVirtualizer({
+  scopeKey,
+  ...options
+}: Options & { scopeKey: string }) {
   // One set for the hook's life (state, not a ref: it is read while rendering).
   const [subs] = useState(() => new Set<() => void>());
   const [scrolling, setScrolling] = useState(false);
@@ -36,7 +39,12 @@ export function useListVirtualizer(options: Options) {
       setScrolling(v.isScrolling);
     },
   };
-  const [virtualizer] = useState(() => new Virtualizer(resolved));
+  // Each reader window starts at the top. Reusing the old scroll offset
+  // mounts distant rows first, and measuring them can scroll the new list
+  // back down even after its scrollTop was cleared. Keep the subscriptions.
+  // Options change on every render and are applied below.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const virtualizer = useMemo(() => new Virtualizer(resolved), [scopeKey]);
   virtualizer.setOptions(resolved);
   useLayoutEffect(() => virtualizer._didMount(), [virtualizer]);
   useLayoutEffect(() => virtualizer._willUpdate());
